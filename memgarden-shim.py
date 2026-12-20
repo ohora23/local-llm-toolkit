@@ -94,7 +94,10 @@ def to_hrvl(req):
             "repeat_penalty": opts.get("repeat_penalty", 1.1),
             # DRY was tried (0.8/1.75/2): loops 5/20 -> 4/20, no real gain, and one "failed to parse
             # grammar" 400 appeared with it on — left off.
-            "chat_template_kwargs": {"enable_thinking": False}}
+            "chat_template_kwargs": {"enable_thinking": False},
+            # Pin to one slot (2026-10-25, MASTER hrvl note U): ~300 background requests/day landing on any
+            # free slot evicted the prompt cache of delegation runs. A busy slot 2 just queues the request.
+            "id_slot": 2}
     for k in ("top_p", "top_k", "min_p", "seed", "stop"):  # forwarded as-is when memgarden sends them
         if k in opts:
             body[k] = opts[k]
@@ -226,7 +229,19 @@ class H(BaseHTTPRequestHandler):
             _hold["until"] = time.time() + HOLD_LOCAL_S
             self._proxy(req)
         else:
+            capture(req, out)
             self._send(200, out)  # outside the try: a client hang-up is not an hrvl failure
+
+# Opt-in capture for model swaps (MASTER_ORCA 2026-12-06): while ~/.local/state/llm/shim-capture/ exists, keep up to
+# 2000 {request, reply} pairs (raised 12-08 for 9B distillation data) there so a candidate model can be replayed on real memgarden traffic. rmdir to stop.
+CAPTURE = os.path.expanduser("~/.local/state/llm/shim-capture")
+def capture(req, out):
+    try:
+        if os.path.isdir(CAPTURE) and len(os.listdir(CAPTURE)) < 2000:
+            with open(os.path.join(CAPTURE, f"{time.time():.3f}.json"), "w") as f:
+                json.dump({"request": req, "reply": out}, f)
+    except OSError as e:
+        log("capture skipped:", e)
 
 if __name__ == "__main__":
     log(f"memgarden-shim on 127.0.0.1:{PORT}  hrvl={HRVL}  ollama={OLLAMA}")

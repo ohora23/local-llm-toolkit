@@ -11,7 +11,7 @@
 #    hyb  ik_llama.cpp  :5002   Mistral-Small-4-119B GPU+CPU hybrid (~25 tok/s) — 대형/범용/추론
 #    ko   llama.cpp     :5003   Kanana-2-30B-A3B GGUF GPU (~9s 에이전트) — 한국어 네이티브
 #  remote (read-only here: status/ask/chat/models — start/stop on their own box)
-#    hrvl   hrvl-server.local:8080  Qwen3.6-35B-A3B on AMD R9700 32GB (Vulkan, ~106 tok/s, 2x64K slots)
+#    hrvl   hrvl-server.local:8080  Qwen4-35B-A3B on AMD R9700 32GB (Vulkan, ~80 tok/s, main 3x128K; local mode still Qwen3.6)
 #    hermes 127.0.0.1:9999          Jetson Xavier head via head-llm-tunnel.service (~14 tok/s)
 #    llm hrvl [status|connect|disconnect]   attach/detach hrvl to this PC. detach = flag ~/.local/state/llm/hrvl-detached
 #        (ask --hrvl / oc-run.sh refuse with exit 3) + hrvl switched back to its local mode (needs hrvl-mode on hrvl).
@@ -53,7 +53,7 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/llm"; mkdir -p "$STATE_DIR"
 HRVL_DETACHED="$STATE_DIR/hrvl-detached"          # exists = this PC released hrvl (Claude works without it)
 HRVL_SSH="${HRVL_SSH:-$HOME/z_Setup/hrvl/hrvl_ssh.sh}"   # sshpass helper; hrvl-mode lives at ~/local_llm/hrvl-mode on hrvl
 GPU_NAME="GPU EXL3/TabbyAPI"; CPU_NAME="CPU llama.cpp"; HYB_NAME="Hybrid Mistral-Small-4"; KO_NAME="Korean Kanana-2"
-HRVL_NAME="hrvl R9700 Qwen3.6"; HERMES_NAME="Hermes Xavier (tunnel)"
+HRVL_NAME="hrvl R9700 Qwen4"; HERMES_NAME="Hermes Xavier (tunnel)"
 WEBUI_HOST=127.0.0.1; WEBUI_PORT=3000; WEBUI_NAME="Open WebUI"
 WEBUI_SVC="llm-openwebui.service"; WEBUI_CONTAINER="open-webui"
 WEBUI_URL="http://$WEBUI_HOST:$WEBUI_PORT"
