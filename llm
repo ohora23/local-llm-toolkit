@@ -53,7 +53,7 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/llm"; mkdir -p "$STATE_DIR"
 HRVL_DETACHED="$STATE_DIR/hrvl-detached"          # exists = this PC released hrvl (Claude works without it)
 HRVL_SSH="${HRVL_SSH:-$HOME/z_Setup/hrvl/hrvl_ssh.sh}"   # sshpass helper; hrvl-mode lives at ~/local_llm/hrvl-mode on hrvl
 GPU_NAME="GPU EXL3/TabbyAPI"; CPU_NAME="CPU llama.cpp"; HYB_NAME="Hybrid Mistral-Small-4"; KO_NAME="Korean Kanana-2"
-HRVL_NAME="hrvl R9700 Qwen4"; HERMES_NAME="Hermes Xavier (tunnel)"
+HRVL_NAME="hrvl R9700 Glimmer-Ora"; HERMES_NAME="Hermes Xavier (tunnel)"
 WEBUI_HOST=127.0.0.1; WEBUI_PORT=3000; WEBUI_NAME="Open WebUI"
 WEBUI_SVC="llm-openwebui.service"; WEBUI_CONTAINER="open-webui"
 WEBUI_URL="http://$WEBUI_HOST:$WEBUI_PORT"
@@ -374,7 +374,14 @@ import os, json, urllib.request
 host,port,prompt=os.environ["HOST"],os.environ["PORT"],os.environ["PROMPT"]
 body={"model":"local","messages":[{"role":"user","content":prompt}],"temperature":0.3,"stream":True}
 # --fast: hybrid-thinking models (Qwen3.6/Ornith) only honour chat_template_kwargs; reasoning_effort is ignored
-if os.environ.get("FAST")=="1": body["chat_template_kwargs"]={"enable_thinking":False}
+if os.environ.get("FAST")=="1":
+    body["chat_template_kwargs"]={"enable_thinking":False}
+    # Muse Glimmer (hrvl since 2026-12-20) ignores enable_thinking and only honours reasoning_effort; Qwen4 answers
+    # 500 to that field, so send it only when the served model is Glimmer.
+    try:
+        ids=json.load(urllib.request.urlopen(f"http://{host}:{port}/v1/models",timeout=3)).get("data",[])
+        if any("glimmer" in (m.get("id") or "").lower() for m in ids): body["reasoning_effort"]="low"
+    except Exception: pass
 body=json.dumps(body).encode()
 req=urllib.request.Request(f"http://{host}:{port}/v1/chat/completions",data=body,
                            headers={"Content-Type":"application/json"})

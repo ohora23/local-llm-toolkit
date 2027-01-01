@@ -332,6 +332,10 @@ $findings" --session "$sid"
 fi
 echo "== opencode exit=$rc  dir=$(pwd)  log=$log  ($(( $(date +%s) - start ))s)"
 [ "$rc" = 4 ] && echo "== stalled: no progress for ${OC_IDLE:-600}s (hrvl slots busy? unreadable spec?) — retry with inline spec or do it directly"
+# 2026-12-26: the 12-18/19 DexBench stalls all froze client-side right after "project copy refresh started" (hrvl had
+# already answered the first request in 9 s); the same step takes 0.4 s now. Name that case so it is not blamed on hrvl.
+[ "$rc" = 4 ] && tail -n 3 "$elog" 2>/dev/null | grep -q 'project copy refresh started' && \
+  echo "== stall point: opencode hung in its own 'project copy refresh' step (client side, not hrvl). Retry once; if it repeats, run in a clean git worktree of the repo (fewer untracked files)."
 [ "$rc" = 124 ] && echo "== timeout after ${OC_TIMEOUT:-1800}s per turn — split the task into pieces that one --check can verify (OC_TIMEOUT=2700 only as an exception)"
 tail -n "${OC_TAIL:-15}" "$log"
 echo "== git diff --stat"; git diff --stat 2>/dev/null
