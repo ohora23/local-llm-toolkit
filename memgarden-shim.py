@@ -18,6 +18,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("SHIM_PORT", "11435"))
 HRVL = os.environ.get("HRVL_URL", "http://hrvl-server.local:8080").rstrip("/")
+# Muse Glimmer (2026-12-20) thinks at xhigh by default and burned the whole 4096 output budget before the JSON;
+# enable_thinking is not its knob. Set to "low" while hrvl serves Glimmer; leave unset for Qwen (500 on unknown field).
+EFFORT = os.environ.get("SHIM_REASONING_EFFORT", "")
+# Even at "low" Glimmer spends tokens thinking before the JSON; memgarden's small budgets (dedup 256,
+# consolidate 1536) then hit finish=length (2026-12-21: 6 of 262). Thinking allowance added on top when EFFORT is set.
+HEADROOM = int(os.environ.get("SHIM_THINK_HEADROOM", "1024"))
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 FLAG = os.path.expanduser("~/.local/state/llm/hrvl-detached")
 _route = {"t": 0.0, "hrvl": False}
@@ -98,6 +104,9 @@ def to_hrvl(req):
             # Pin to one slot (2026-10-25, MASTER hrvl note U): ~300 background requests/day landing on any
             # free slot evicted the prompt cache of delegation runs. A busy slot 2 just queues the request.
             "id_slot": 2}
+    if EFFORT:
+        body["reasoning_effort"] = EFFORT
+        body["max_tokens"] += HEADROOM
     for k in ("top_p", "top_k", "min_p", "seed", "stop"):  # forwarded as-is when memgarden sends them
         if k in opts:
             body[k] = opts[k]
@@ -188,6 +197,11 @@ class H(BaseHTTPRequestHandler):
                 if isinstance(rf.get("json_schema"), dict) and "schema" in rf["json_schema"]:
                     body["response_format"] = {**rf, "json_schema": {**rf["json_schema"], "schema": clamp_schema(rf["json_schema"]["schema"])}}
                 body.setdefault("chat_template_kwargs", {})["enable_thinking"] = False
+                if EFFORT:
+                    body["reasoning_effort"] = EFFORT
+                    for k in ("max_tokens", "max_completion_tokens"):
+                        if isinstance(body.get(k), int):
+                            body[k] += HEADROOM
                 t0 = time.time()
                 try:
                     st, data = http_json(HRVL + self.path, body, timeout=290)
