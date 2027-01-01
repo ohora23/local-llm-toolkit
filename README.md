@@ -47,7 +47,10 @@ See [docs/findings.md](docs/findings.md) for the head-to-heads.
 ## Remote endpoints (read-only)
 
 `llm status` also shows two LAN boxes it does not manage: **`hrvl`** (hrvl-server.local:8080, AMD R9700 32 GB,
-Qwen3.6-35B-A3B, 2×64 K slots) and **`hermes`** (Jetson Xavier head via `head-llm-tunnel.service`, :9999).
+Vulkan; since 2027-01-01 the **Ora-compressed Muse Glimmer 1.5 2.5bpw GGUF** with the DFlash-2 drafter at draft
+length 4, a 1M-token KV pool shared by 3 slots) and **`hermes`** (Jetson Xavier head via `head-llm-tunnel.service`, :9999).
+The model head-to-heads on that card (Qwen4, Glimmer, Cascade 3, `muse-inference`, `ora-vllm`/Ora GGUF, Dory2.0)
+are in [docs/findings-amd-r9700.md](docs/findings-amd-r9700.md).
 `llm ask/chat --hrvl|--hermes` talk to them; start/stop belongs to their own systemd units.
 `oc-run.sh [-C dir] [-c] "task"` delegates an agentic coding task to opencode running fully local on `hrvl`
 (no cloud provider) and prints the resulting `git diff --stat` — the hand-off used by Claude Code.

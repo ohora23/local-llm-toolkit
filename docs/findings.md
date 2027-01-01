@@ -5,6 +5,10 @@ all on the same 5080 with objective scoring (generate code → **run it** → pa
 streaming). Reproduce with the `eval-*.py`, `refactor-eval.py`, `agent-loop-test.py`, and
 `compare-*.sh` harnesses.
 
+> The LAN `hrvl` box (AMD R9700 32 GB, Vulkan) has its own measurements — Muse Glimmer 1.5, the Ora GGUFs
+> vs `ora-vllm`, the DFlash draft length, 1M context and the Vulkan device-index pitfall:
+> [findings-amd-r9700.md](findings-amd-r9700.md).
+
 ## 1. Speculative decoding — helps dense, **hurts MoE**
 
 A small draft model proposes K tokens; the target verifies them in one pass. The win assumes a
